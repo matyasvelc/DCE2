@@ -1,6 +1,6 @@
 # Skladová evidence (Inventory Tracker) – Kubernetes / Minikube
 
-2. etapa: aplikace z 1. etapy ([DCE1](https://github.com/matyasvelc/DCE1), Docker Compose) převedená pod Kubernetes
+Druhá fáze semestrální práce: aplikace z první fáze ([DCE1](https://github.com/matyasvelc/DCE1), Docker Compose) převedená pod Kubernetes
 a zprovozněná lokálně v Minikube.
 
 Třívrstvá aplikace pro správu skladu: **frontend** (Flask + Jinja) → **backend REST API** (Flask + SQLAlchemy, gunicorn)
@@ -27,7 +27,7 @@ Třívrstvá aplikace pro správu skladu: **frontend** (Flask + Jinja) → **bac
 | `healthcheck` | `readinessProbe` / `livenessProbe` (`/health/ready`, `/health/live`, `pg_isready`) |
 | sítě `frontend_network` / `backend_network` | komunikace přes `Service` DNS jména v namespace `inventory` |
 
-Používají se hotové obrazy z Docker Hubu z 1. etapy:
+Používají se hotové obrazy z Docker Hubu z první fáze:
 
 | Služba | Obraz |
 |---|---|
@@ -39,7 +39,7 @@ Používají se hotové obrazy z Docker Hubu z 1. etapy:
 ## Struktura
 
 ```
-k8s/                         # Kubernetes manifesty (tato etapa)
+k8s/                         # Kubernetes manifesty (druhá fáze)
 ├── kustomization.yaml       # seznam manifestů pro `kubectl apply -k`
 ├── 00-namespace.yaml
 ├── 01-config.yaml           # ConfigMap + Secret
@@ -47,7 +47,7 @@ k8s/                         # Kubernetes manifesty (tato etapa)
 ├── 03-setup-job.yaml        # Job (schéma + ukázková data)
 ├── 04-backend.yaml          # Deployment + Service
 └── 05-frontend.yaml         # Deployment + Service (NodePort)
-.devcontainer/               # zdrojové kódy, Dockerfily a docker-compose z 1. etapy
+.devcontainer/               # zdrojové kódy, Dockerfily a docker-compose z první fáze
 ```
 
 ## Spuštění v Minikube
@@ -150,8 +150,3 @@ Po změně: `kubectl apply -k k8s/` a `kubectl -n inventory rollout restart depl
 | POST | `/items/{id}/movements` | pohyb `{"delta": -3, "reason": "Výdejka 42"}`; 409 při nedostatku kusů |
 | GET | `/items/{id}/movements` | historie pohybů položky |
 | GET | `/movements?limit=100` | globální auditní log |
-
-## Sestavení obrazů (pro autora)
-
-Obrazy se sestavují stejně jako v 1. etapě z `.devcontainer/` (`docker compose build setup backend frontend`
-a `docker compose push setup backend frontend`, registr a tag v `.devcontainer/.env`).
