@@ -1,0 +1,25 @@
+# Equivalent of the .env file from the Docker Compose version
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: inventory-config
+  namespace: inventory
+data:
+  DB_HOST: postgresqldb
+  DB_PORT: "5432"
+  DB_NAME: inventory
+  DB_SEED: "true"
+  BACKEND_URL: http://backend:5000
+  DISPLAY_TZ: Europe/Prague
+  LOG_LEVEL: INFO
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: inventory-secret
+  namespace: inventory
+type: Opaque
+stringData:
+  DB_USER: inventory
+  DB_PASSWORD: inventory
+  FRONTEND_SECRET_KEY: tajnybrasko

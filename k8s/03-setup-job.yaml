@@ -1,0 +1,20 @@
+# One-shot DB initialization: replaces the "setup" service
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: setup
+  namespace: inventory
+spec:
+  backoffLimit: 4
+  template:
+    metadata:
+      labels:
+        app: setup
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: setup
+          image: docker.io/mvelc/inventory-setup:latest
+          envFrom:
+            - configMapRef: { name: inventory-config }
+            - secretRef: { name: inventory-secret }

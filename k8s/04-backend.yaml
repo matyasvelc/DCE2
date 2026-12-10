@@ -1,0 +1,65 @@
+# REST API: replaces the "backend" service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: inventory
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      initContainers:
+        # Equivalent of depends_on: setup (service_completed_successfully):
+        # wait until the setup Job has created the schema
+        - name: wait-for-schema
+          image: docker.io/mvelc/inventory-setup:latest
+          command:
+            - sh
+            - -c
+            - |
+              until PGPASSWORD="$DB_PASSWORD" psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" \
+                    -tAc "SELECT 1 FROM items LIMIT 1" >/dev/null 2>&1; do
+                echo "Waiting for database schema ..."; sleep 3
+              done
+          envFrom:
+            - configMapRef: { name: inventory-config }
+            - secretRef: { name: inventory-secret }
+      containers:
+        - name: backend
+          image: docker.io/mvelc/inventory-backend:latest
+          ports:
+            - containerPort: 5000
+          env:
+            - { name: DB_HOST, valueFrom: { configMapKeyRef: { name: inventory-config, key: DB_HOST } } }
+            - { name: DB_PORT, valueFrom: { configMapKeyRef: { name: inventory-config, key: DB_PORT } } }
+            - { name: DB_NAME, valueFrom: { configMapKeyRef: { name: inventory-config, key: DB_NAME } } }
+            - { name: LOG_LEVEL, valueFrom: { configMapKeyRef: { name: inventory-config, key: LOG_LEVEL } } }
+            - { name: DB_USER, valueFrom: { secretKeyRef: { name: inventory-secret, key: DB_USER } } }
+            - { name: DB_PASSWORD, valueFrom: { secretKeyRef: { name: inventory-secret, key: DB_PASSWORD } } }
+          readinessProbe:
+            httpGet: { path: /health/ready, port: 5000 }
+            periodSeconds: 15
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health/live, port: 5000 }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: inventory
+spec:
+  selector:
+    app: backend
+  ports:
+    - port: 5000
+      targetPort: 5000
